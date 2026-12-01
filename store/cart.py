@@ -1,0 +1,57 @@
+from itertools import product
+from .models import Product
+
+
+class Cart:
+    def __init__(self, request):
+        self.session=request.session
+        cart=self.session.get("cart")
+        if cart is None:
+            cart={}
+            self.session["cart"]=cart
+        self.cart=cart
+
+    def add(self, product, quantity=1):
+        product_id=str(product.id)
+        if product_id in self.cart:
+            self.cart[product_id]+=quantity
+
+        else:
+            self.cart[product_id]=quantity
+
+        self.session.modified=True
+
+    def remove(self, product):
+        product_id=str(product.id)
+        if product_id in self.cart:
+            del self.cart[product_id]
+
+        self.session.modified=True
+
+    def __len__(self):
+        return sum(self.cart.values())
+
+    def __iter__(self):
+        product_ids=self.cart.keys()
+        products=Product.objects.filter(id__in=product_ids)
+        for product in products:
+            quantity=self.cart[str(product.id)]
+            yield{
+                "product":product,
+                "quantity":quantity,
+                "price": product.price,
+                "total_price": product.price*quantity,
+            }
+    def get_total_price(self):
+        total=0
+        for item in self:
+            total=item["total_price"]
+
+        return total
+    def clear(self):
+        self.session.pop("cart", None)
+        self.session.modified=True
+
+
+
+
