@@ -1,10 +1,12 @@
-
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.contrib import messages
+from django.http import Http404
 
 from .cart import Cart
-from .models import Product
+from .forms import CheckoutForm
+from .models import Product, Order, OrderItem
 
 def product_list(request):
     products=Product.objects.filter(is_active=True).select_related("category")
@@ -48,6 +50,44 @@ def cart_update(request, product_id):
         messages.warning(request, f"Sorry, only {product.stock} of {product.name} in stock")
     return redirect("store:cart_detail")
 
+def checkout(request):
+    cart=Cart(request)
+    if len(cart)==0:
+        messages.warning(request, "Your cart is empty")
+        return redirect("store:product_list")
+
+    if request.method =="POST":
+        form=CheckoutForm(request.POST)
+        if form.is_valid():
+            with transaction.atomic():
+                order=form.save(commit=False)
+                if request.user.is_authenticated:
+                    order.user=request.user
+                order.save()
+                for item in cart:
+                    OrderItem.objects.create(
+                        order=order,
+                        product=item["product"],
+                        product_name=item["product"].name,
+                        unit_price=item["price"],
+                        quantity=item["quantity"],
+                    )
+            cart.clear()
+            request.session["last_order_id"]=order.id
+            return redirect("store:order_success", order_id=order.id)
+    else:
+        form=CheckoutForm()
+    return render(request, "store/checkout.html", {"cart": cart, "form": form})
+
+def order_success(request, order_id):
+    order=get_object_or_404(Order, id=order_id)
+    allowed=(
+        request.session.get("last_order_id") == order.id
+        or (request.user.is_authenticated and order.user == request.user)
+    )
+    if not allowed:
+        raise Http404
+    return render(request, "store/order_success.html", {"order": order})
 
 
 
