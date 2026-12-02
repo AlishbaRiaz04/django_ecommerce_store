@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}My Store{% endblock %}</title>
+</head>
+
+<body>
+    <nav>
+        <a href="{% url 'store:product_list' %}">My Store</a>
+        <span>Cart: {{ cart_count }}</span>
+    </nav>
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+                <li>{{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <main>
+    {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

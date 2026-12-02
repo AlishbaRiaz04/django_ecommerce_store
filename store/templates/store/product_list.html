@@ -1,0 +1,27 @@
+{% extends "store/base.html" %}
+
+{% block title %}Products{% endblock %}
+
+{% block content %}
+<h1>Products</h1>
+
+{% for product in products %}
+    <div>
+        <img src="{{ product.image.url }}" alt="{{ product.name }}" width="200">
+        <h3>{{ product.name }}</h3>
+        <p>{{ product.category.name }}</p>
+        <p>Rs {{ product.price }}</p>
+
+        {% if product.stock > 0 %}
+            <form method="post" action="{% url 'store:cart_add' product.id %}">
+                {% csrf_token %}
+                <button type="submit">Add to cart</button>
+            </form>
+        {% else %}
+            <p>Out of stock</p>
+        {% endif %}
+    </div>
+{% empty %}
+    <p>No products yet</p>
+{% endfor %}
+{% endblock %}
