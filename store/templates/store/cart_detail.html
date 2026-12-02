@@ -1,0 +1,34 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Your Cart{% endblock %}
+
+{% block content %}
+<h1>Your Cart</h1>
+
+{% if cart %}
+    <table>
+        <tr>
+            <th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th>
+        </tr>
+        {% for item in cart %}
+        <tr>
+            <td>{{ item.product.name }}</td>
+            <td>Rs {{ item.price }}</td>
+            <td>{{ item.quantity }}</td>
+            <td>Rs {{ item.total_price }}</td>
+            <td>
+                <form method="post" action="{% url 'store:cart_remove' item.product.id %}">
+                    {% csrf_token %}
+                    <button type="submit">Remove</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    <p><strong>Grand total: Rs {{ cart.get_total_price }}</strong></p>
+{% else %}
+    <p>Your cart is empty</p>
+{% endif %}
+
+<a href="{% url 'store:product_list' %}">Continue shopping</a>
+{% endblock %}
