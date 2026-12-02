@@ -13,13 +13,19 @@ class Cart:
 
     def add(self, product, quantity=1):
         product_id=str(product.id)
+        current=self.cart.get(product_id, 0)
+        new_quantity=current+quantity
+        if new_quantity>product.stock:
+            return False
+
         if product_id in self.cart:
             self.cart[product_id]+=quantity
 
         else:
             self.cart[product_id]=quantity
-
+        self.cart[product.id]=new_quantity
         self.session.modified=True
+        return True
 
     def remove(self, product):
         product_id=str(product.id)
@@ -27,6 +33,18 @@ class Cart:
             del self.cart[product_id]
 
         self.session.modified=True
+
+    def update(self, product, quantity):
+        product_id=str(product.id)
+
+        if quantity<1:
+            self.remove(product)
+            return True
+        if quantity>product.stock:
+            return False
+        self.cart[product_id]=quantity
+        self.session.modified=True
+        return True
 
     def __len__(self):
         return sum(self.cart.values())

@@ -14,7 +14,13 @@
         <tr>
             <td>{{ item.product.name }}</td>
             <td>Rs {{ item.price }}</td>
-            <td>{{ item.quantity }}</td>
+            <td>
+                <form method="post" action="{% url 'store:cart_update' item.product.id %}">
+                    {% csrf_token %}
+                    <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}">
+                    <button type="submit">Update</button>
+                </form>
+            </td>
             <td>Rs {{ item.total_price }}</td>
             <td>
                 <form method="post" action="{% url 'store:cart_remove' item.product.id %}">
