@@ -2,25 +2,26 @@ from decimal import Decimal
 
 from django.test import TestCase
 from django.urls import reverse
+from unittest.mock import patch
+from django.core import mail
 
 from .models import Category, Order, Product
 
-class CheckoutStockTests(TestCase):
+class StoreTestBase(TestCase):
     def setUp(self):
-        category=Category.objects.create(name="Shoes")
-        self.product=Product.objects.create(
+        category = Category.objects.create(name="Shoes")
+        self.product = Product.objects.create(
             name="Sneaker",
             category=category,
             description="Test shoe",
             price=Decimal("1500.00"),
             stock=5,
             image="products/test.jpg",
-
         )
-        self.checkout_data={
+        self.checkout_data = {
             "full_name": "Test User",
             "phone": "03001234567",
-            "email": "test@example.come",
+            "email": "test@example.com",
             "address": "Street 1",
             "city": "Bahawalpur",
             "payment_method": "cod",
@@ -30,6 +31,8 @@ class CheckoutStockTests(TestCase):
         for _ in range(times):
             self.client.post(reverse("store:cart_add", args=[self.product.id]))
 
+
+class CheckoutStockTests(StoreTestBase):
 
     def test_add_to_cart_stops_at_stock(self):
         self.add_to_cart(times=7)
@@ -56,3 +59,33 @@ class CheckoutStockTests(TestCase):
         response=self.client.get(reverse("store:checkout"))
         self.assertRedirects(response, reverse("store:product_list"))
 
+    def test_update_above_stock_refused(self):
+        self.add_to_cart(times=2)
+        self.client.post(
+            reverse("store:cart_update", args=[self.product.id]),
+            {"quantity": 99},
+        )
+        cart=self.client.session["cart"]
+        self.assertEqual(cart[str(self.product.id)], 2)
+
+class TestConfirmationEmail(StoreTestBase):
+
+    def test_checkout_sends_confirmation_email(self):
+        self.add_to_cart(times=1)
+        self.client.post(reverse("store:checkout"), self.checkout_data)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertIn("confirmation", mail.outbox[0].subject)
+        self.assertEqual(mail.outbox[0].to, ["test@example.com"])
+
+    def test_no_email_when_checkout_fails(self):
+        self.add_to_cart(times=3)
+        Product.objects.filter(pk=self.product.pk).update(stock=1)
+        self.client.post(reverse("store:checkout"), self.checkout_data)
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_order_survives_email_failure(self):
+        self.add_to_cart(times=1)
+        with patch("store.views.send_order_confirmation", side_effect=Exception("SMTP down")):
+            response = self.client.post(reverse("store:checkout"), self.checkout_data)
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(response.status_code, 302)

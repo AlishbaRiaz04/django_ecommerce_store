@@ -8,6 +8,7 @@ from django.db.models import F
 from .cart import Cart
 from .forms import CheckoutForm
 from .models import Product, Order, OrderItem
+from .emails import send_order_confirmation
 
 class StockError(Exception):
     pass
@@ -93,7 +94,14 @@ def checkout(request):
                     "Some items are no longer available in the quantity you chose. Please review your cart.",
                 )
                 return redirect("store:cart_detail")
-
+            try:
+                send_order_confirmation(order)
+            except Exception as e:
+                print("EMAIL ERROR:", repr(e))
+                messages.warning(
+                    request,
+                    "Order placed, but we could not send confirmation email.",
+                )
             cart.clear()
             request.session["last_order_id"] = order.id
             return redirect("store:order_success", order_id=order.id)
