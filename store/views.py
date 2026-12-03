@@ -3,10 +3,14 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.http import Http404
+from django.db.models import F
 
 from .cart import Cart
 from .forms import CheckoutForm
 from .models import Product, Order, OrderItem
+
+class StockError(Exception):
+    pass
 
 def product_list(request):
     products=Product.objects.filter(is_active=True).select_related("category")
@@ -51,32 +55,51 @@ def cart_update(request, product_id):
     return redirect("store:cart_detail")
 
 def checkout(request):
-    cart=Cart(request)
-    if len(cart)==0:
+    cart = Cart(request)
+    if len(cart) == 0:
         messages.warning(request, "Your cart is empty")
         return redirect("store:product_list")
 
-    if request.method =="POST":
-        form=CheckoutForm(request.POST)
+    if request.method == "POST":
+        form = CheckoutForm(request.POST)
         if form.is_valid():
-            with transaction.atomic():
-                order=form.save(commit=False)
-                if request.user.is_authenticated:
-                    order.user=request.user
-                order.save()
-                for item in cart:
-                    OrderItem.objects.create(
-                        order=order,
-                        product=item["product"],
-                        product_name=item["product"].name,
-                        unit_price=item["price"],
-                        quantity=item["quantity"],
-                    )
+            try:
+                with transaction.atomic():
+                    order = form.save(commit=False)
+                    if request.user.is_authenticated:
+                        order.user = request.user
+                    order.save()
+
+                    product_ids = [int(pid) for pid in cart.cart.keys()]
+                    locked = Product.objects.select_for_update().in_bulk(product_ids)
+
+                    for pid, qty in cart.cart.items():
+                        product = locked.get(int(pid))
+                        if product is None or not product.is_active or product.stock < qty:
+                            raise StockError
+                        OrderItem.objects.create(
+                            order=order,
+                            product=product,
+                            product_name=product.name,
+                            unit_price=product.price,
+                            quantity=qty,
+                        )
+                        Product.objects.filter(pk=product.pk).update(
+                            stock=F("stock") - qty
+                        )
+            except StockError:
+                messages.error(
+                    request,
+                    "Some items are no longer available in the quantity you chose. Please review your cart.",
+                )
+                return redirect("store:cart_detail")
+
             cart.clear()
-            request.session["last_order_id"]=order.id
+            request.session["last_order_id"] = order.id
             return redirect("store:order_success", order_id=order.id)
     else:
-        form=CheckoutForm()
+        form = CheckoutForm()
+
     return render(request, "store/checkout.html", {"cart": cart, "form": form})
 
 def order_success(request, order_id):
