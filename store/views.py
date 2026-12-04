@@ -1,3 +1,4 @@
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
@@ -134,7 +135,12 @@ def register(request):
 
     return render(request, "store/register.html", {"form": form})
 
-
+@login_required
+def order_history(request):
+    orders=(
+        Order.objects.filter(user=request.user).prefetch_related("items")
+    )
+    return render(request, "store/order_history.html", {"orders": orders})
 
 
 

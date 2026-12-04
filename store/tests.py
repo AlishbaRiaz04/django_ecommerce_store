@@ -4,6 +4,8 @@ from django.test import TestCase
 from django.urls import reverse
 from unittest.mock import patch
 from django.core import mail
+from django.contrib.auth import get_user_model
+from django.urls import resolve
 
 from .models import Category, Order, Product
 
@@ -89,3 +91,21 @@ class TestConfirmationEmail(StoreTestBase):
             response = self.client.post(reverse("store:checkout"), self.checkout_data)
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(response.status_code, 302)
+
+class OrderHistoryTests(StoreTestBase):
+    def test_history_requires_login(self):
+        response=self.client.get(reverse("store:order_history"))
+        self.assertEqual(response.status_code, 302)
+        self.assertIn("/accounts/login/", response.url)
+
+    def test_user_see_only_own_orders(self):
+        User=get_user_model()
+        alice=User.objects.create_user("alice", password="pass12345")
+        bob=User.objects.create_user("bob", password="pass12345")
+        Order.objects.create(user=alice, full_name="Alice", phone="1", email="a@x.com", address="x", city="x")
+        Order.objects.create(user=bob, full_name="Bob", phone="1", email="b@x.com", address="x", city="x")
+
+        self.client.force_login(alice)
+        response = self.client.get("/orders/")
+        self.assertContains(response, "Alice")
+        self.assertNotContains(response, "Bob")

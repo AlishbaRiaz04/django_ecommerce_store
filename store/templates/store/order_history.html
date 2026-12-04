@@ -1,0 +1,25 @@
+{% extends 'store/base.html' %}
+
+{% block title %}Order History{% endblock %}
+
+{% block content %}
+<h1>Order History</h1>
+
+{% for order in orders %}
+    <div>
+        <h3>Order #{{ order.id }} - {{ order.created_at|date:"d M Y" }}</h3>
+        <p>Customer: {{ order.full_name }}</p>
+        <p>Status: {{ order.get_status_display }} | Payment: {{order.get_payment_method_display }}</p>
+        <ul>
+            {% for item in order.items.all %}
+                <li>{{ item.product_name }} x {{ item.quantity }} = Rs {{ item.line_total }}</li>
+            {% endfor %}
+        </ul>
+        <p><strong>Total: Rs {{ order.total }}</strong></p>
+    </div>
+{% empty %}
+    <p>You have no orders yet.</p>
+{% endfor %}
+
+<a href="{% url 'store:product_list' %}">Continue shopping</a>
+{% endblock %}

@@ -18,6 +18,7 @@
                 {% csrf_token %}
                 <button type="submit">Log out</button>
             </form>
+            <a href="{% url 'store:order_history' %}">My Order</a>
         {% else %}
             <a href="{% url 'store:login' %}">Login</a>
             <a href="{% url 'store:register' %}">Register</a>
