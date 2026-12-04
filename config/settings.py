@@ -12,8 +12,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from decouple import config
 from pathlib import Path
 
-from django.conf.global_settings import EMAIL_BACKEND, EMAIL_HOST
-
+from django.conf.global_settings import EMAIL_BACKEND, EMAIL_HOST, LOGIN_URL, LOGIN_REDIRECT_URL, LOGOUT_REDIRECT_URL
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -137,3 +136,6 @@ EMAIL_HOST_USER=config("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD=config("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL=EMAIL_HOST_USER or "noreply@mystore.local"
 
+LOGIN_URL="store:login"
+LOGIN_REDIRECT_URL="store:product_list"
+LOGOUT_REDIRECT_URL="store:product_list"

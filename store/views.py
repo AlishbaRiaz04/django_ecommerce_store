@@ -4,6 +4,8 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.http import Http404
 from django.db.models import F
+from django.contrib.auth import login
+from django.contrib.auth.forms import UserCreationForm
 
 from .cart import Cart
 from .forms import CheckoutForm
@@ -119,6 +121,20 @@ def order_success(request, order_id):
     if not allowed:
         raise Http404
     return render(request, "store/order_success.html", {"order": order})
+
+def register(request):
+    if request.method== "POST":
+        form=UserCreationForm(request.POST)
+        if form.is_valid():
+            user=form.save()
+            login(request, user)
+            return redirect("store:product_list")
+    else:
+        form=UserCreationForm()
+
+    return render(request, "store/register.html", {"form": form})
+
+
 
 
 
