@@ -109,3 +109,4 @@ class OrderHistoryTests(StoreTestBase):
         response = self.client.get("/orders/")
         self.assertContains(response, "Alice")
         self.assertNotContains(response, "Bob")
+
