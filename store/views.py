@@ -100,7 +100,6 @@ def checkout(request):
             try:
                 send_order_confirmation(order)
             except Exception as e:
-                print("EMAIL ERROR:", repr(e))
                 messages.warning(
                     request,
                     "Order placed, but we could not send confirmation email.",
