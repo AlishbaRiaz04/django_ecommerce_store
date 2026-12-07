@@ -19,10 +19,21 @@ class ProductAdmin(admin.ModelAdmin):
         updated=queryset.update(is_active=False)
         self.message_user(request, f"{updated} product(s) hidden.")
 
+    @admin.action(description="Mark selected products as active")
+    def make_active(self, request, queryset):
+        updated=queryset.update(is_active=True)
+        self.message_user(request, f"{updated} product(s) activated.")
+
 class OrderItemInline(admin.TabularInline):
     model=OrderItem
     extra=0
-    readonly_fields = ["line_total"]
+    readonly_fields = ["line_total_display"]
+
+    @admin.display(description="Line total")
+    def line_total_display(self, obj):
+        if obj.unit_price is None or obj.quantity is None:
+            return "-"
+        return obj.line_total
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
