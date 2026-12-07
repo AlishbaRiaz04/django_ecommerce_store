@@ -3,10 +3,10 @@
 {% block title %}Your Cart{% endblock %}
 
 {% block content %}
-<h1>Your Cart</h1>
+<h1 class="panel">Your Cart</h1>
 
 {% if cart %}
-    <table>
+    <table class="cart-table">
         <tr>
             <th>Product</th><th>Price</th><th>Quantity</th><th>Total</th><th></th>
         </tr>
@@ -15,7 +15,7 @@
             <td>{{ item.product.name }}</td>
             <td>Rs {{ item.price }}</td>
             <td>
-                <form method="post" action="{% url 'store:cart_update' item.product.id %}">
+                <form method="post" action="{% url 'store:cart_update' item.product.id %}" class="qty-form">
                     {% csrf_token %}
                     <input type="number" name="quantity" value="{{ item.quantity }}" min="1" max="{{ item.product.stock }}">
                     <button type="submit">Update</button>
@@ -25,16 +25,16 @@
             <td>
                 <form method="post" action="{% url 'store:cart_remove' item.product.id %}">
                     {% csrf_token %}
-                    <button type="submit">Remove</button>
+                    <button type="submit" class="btn-danger">Remove</button>
                 </form>
             </td>
         </tr>
         {% endfor %}
     </table>
-    <p><strong>Grand total: Rs {{ cart.get_total_price }}</strong></p>
-    <a href="{% url 'store:checkout' %}">Proceed to checkout</a>
+    <p class="grand-total"><strong>Grand total: Rs {{ cart.get_total_price }}</strong></p>
+    <a href="{% url 'store:checkout' %}" class="btn-link">Proceed to checkout</a>
 {% else %}
-    <p>Your cart is empty</p>
+    <p class="empty-note">Your cart is empty</p>
 {% endif %}
 
 <a href="{% url 'store:product_list' %}">Continue shopping</a>

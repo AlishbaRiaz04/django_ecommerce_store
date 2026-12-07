@@ -3,20 +3,22 @@
 {% block title %}Checkout{% endblock %}
 
 {% block content %}
-<h1>Checkout</h1>
+<div class="panel">
+    <h1>Checkout</h1>
 
-<h3>Your order</h3>
-<ul>
-    {% for item in cart %}
-        <li>{{  item.product.name }} x {{ item.quantity }} = Rs {{ item.total_price }}</li>
-    {% endfor %}
-</ul>
-<p><strong>Total: Rs {{ cart.get_total_price }}</strong></p>
+    <h3>Your order</h3>
+    <ul class="order-lines">
+        {% for item in cart %}
+            <li>{{  item.product.name }} x {{ item.quantity }} = Rs {{ item.total_price }}</li>
+        {% endfor %}
+    </ul>
+    <p class="grand-total"><strong>Total: Rs {{ cart.get_total_price }}</strong></p>
 
-<h3>Delivery details</h3>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Place order</button>
-</form>
-{% endblock %}
+    <h3>Delivery details</h3>
+    <form method="post" class="form-box">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Place order</button>
+    </form>
+    {% endblock %}
+</div>    

@@ -1,0 +1,239 @@
+/* ========== 1. COLORS (edit only this block to re-theme) ========== */
+:root {
+    --page: #38a3d8;     /* sky blue: page background */
+    --surface: #ffffff;  /* navbar, cards, panels */
+    --text: #1f2937;     /* main writing */
+    --accent: #f5f7fa;   /* cloud white: text on blue/dark */
+    --border: #e5e7eb;   /* thin lines */
+    --danger: #dc2626;   /* remove buttons, errors */
+    --success: #16a34a;
+    --warning: #d97706;
+}
+
+/* ========== 2. FOUNDATION ========== */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    line-height: 1.5;
+}
+
+main {
+    max-width: 1000px;
+    margin: 24px auto;
+    padding: 0 16px;
+}
+
+a {
+    color: var(--text);
+}
+
+.page-title {
+    color: var(--accent);
+}
+
+/* ========== 3. NAVBAR ========== */
+.navbar {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 12px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+}
+
+.navbar a {
+    text-decoration: none;
+    font-weight: 600;
+}
+
+.brand {
+    font-size: 1.25rem;
+}
+
+.cart-link {
+    margin-left: auto;   /* pushes cart and everything after it to the right */
+}
+
+.nav-user {
+    color: var(--text);
+}
+
+.logout-form {
+    margin: 0;
+}
+
+/* ========== 4. MESSAGES ========== */
+.messages {
+    list-style: none;
+    max-width: 1000px;
+    margin: 16px auto 0;
+    padding: 0 16px;
+}
+
+.message {
+    background: var(--surface);
+    border-left: 5px solid var(--text);
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+}
+
+.message.success { border-left-color: var(--success); }
+.message.warning { border-left-color: var(--warning); }
+.message.error   { border-left-color: var(--danger); }
+
+/* ========== 5. PANEL (white box used on most pages) ========== */
+.panel {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 20px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+/* ========== 6. PRODUCTS ========== */
+.product-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 20px;
+}
+
+.product-card {
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 16px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+}
+
+.product-card img {
+    width: 100%;
+    height: 200px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.product-name {
+    margin: 12px 0 4px;
+}
+
+.category {
+    margin: 0;
+    color: #6b7280;
+    font-size: 0.9rem;
+}
+
+.price {
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.out-of-stock {
+    color: var(--danger);
+    font-weight: 600;
+}
+
+.empty-note {
+    color: var(--accent);
+}
+
+.panel .empty-note {
+    color: var(--text);
+}
+
+/* ========== 7. BUTTONS ========== */
+button,
+.btn-link {
+    background: var(--text);
+    color: var(--accent);
+    border: none;
+    padding: 8px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 1rem;
+    text-decoration: none;
+    display: inline-block;
+}
+
+button:hover,
+.btn-link:hover {
+    opacity: 0.85;
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+
+/* ========== 8. CART TABLE ========== */
+.cart-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 16px;
+}
+
+.cart-table th,
+.cart-table td {
+    padding: 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+}
+
+.qty-form {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+
+.qty-form input {
+    width: 70px;
+}
+
+.grand-total {
+    font-size: 1.2rem;
+    font-weight: 700;
+    text-align: right;
+}
+
+/* ========== 9. ORDERS ========== */
+.order-lines {
+    padding-left: 20px;
+}
+
+.order-meta {
+    color: #6b7280;
+}
+
+/* ========== 10. FORMS ========== */
+.form-box p {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.form-box input,
+.form-box select,
+.form-box textarea {
+    padding: 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+.form-box .errorlist {
+    color: var(--danger);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.auth-box {
+    max-width: 420px;
+    margin: 40px auto;
+}

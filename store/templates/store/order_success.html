@@ -3,13 +3,16 @@
 {% block title %}Order Places{% endblock %}
 
 {% block content %}
-<h1>Thank you, {{ order.full_name }}!</h1>
-<p>Your order #{{ order.id }} has been placed.</p>
-<p>Payment: {{ order.get_payment_method_display }} | Status: {{ order.get_status_display }}</p>
 
-<ul>
-    <p><strong>Total: Rs {{ order.total }}</strong></p>
-</ul>
+<div class="panel">
+    <h1>Thank you, {{ order.full_name }}!</h1>
+    <p>Your order #{{ order.id }} has been placed.</p>
+    <p class="order-meta">Payment: {{ order.get_payment_method_display }} | Status: {{ order.get_status_display }}</p>
 
-<a href="{% url 'store:product_list' %}">Continue shopping</a>
-{% endblock %}
+    <ul class="order-lines">
+        <p class="grand-total"><strong>Total: Rs {{ order.total }}</strong></p>
+    </ul>
+
+    <a href="{% url 'store:product_list' %}">Continue shopping</a>
+    {% endblock %}
+</div>

@@ -1,13 +1,15 @@
 <!DOCTYPE html>
+{% load static %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}My Store{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'store/css/style.css' %}">
 </head>
 
 <body>
-    <nav>
+    <nav class="navbar">
         <a href="{% url 'store:product_list' %}">My Store</a>
         <span>Cart: {{ cart_count }}</span>
         <a href="{% url 'store:cart_detail' %}">Cart: {{ cart_count }}</a>

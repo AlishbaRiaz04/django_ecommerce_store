@@ -3,11 +3,13 @@
 {% block title %}Register{% endblock %}
 
 {% block content %}
-<h1>Create Account</h1>
-<form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Register</button>
-</form>
-<p>Already have an account? <a href="{% url 'store:login' %}">Login</a></p>
-{% endblock %}
+<div class="panel auth-box">
+    <h1>Create Account</h1>
+    <form method="post" class="form-box">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Register</button>
+    </form>
+    <p>Already have an account? <a href="{% url 'store:login' %}">Login</a></p>
+    {% endblock %}
+</div>
