@@ -34,10 +34,7 @@ class CheckoutTests(StoreTestBase):
         invalid_data = self.checkout_data.copy()
         invalid_data["email"] = "invalid-email"
 
-        response = self.client.post(
-            reverse("store:checkout"),
-            invalid_data,
-        )
+        response = self.post_checkout(invalid_data)
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Order.objects.count(), 0)
@@ -47,10 +44,7 @@ class CheckoutTests(StoreTestBase):
     def test_successful_checkout_creates_order_and_order_item(self):
         self.add_to_cart(times=3)
 
-        response = self.client.post(
-            reverse("store:checkout"),
-            self.checkout_data,
-        )
+        response = self.post_checkout(self.checkout_data)
 
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(OrderItem.objects.count(), 1)
@@ -74,10 +68,7 @@ class CheckoutTests(StoreTestBase):
         self.add_to_cart(times=3)
 
         Product.objects.filter(pk=self.product.pk).update(stock=1)
-        response = self.client.post(
-            reverse("store:checkout"),
-            self.checkout_data,
-        )
+        response = self.post_checkout(self.checkout_data)
 
         self.assertRedirects(
             response,
@@ -110,10 +101,7 @@ class CheckoutTests(StoreTestBase):
 
         Product.objects.filter(pk=second_product.pk).update(stock=0)
 
-        response = self.client.post(
-            reverse("store:checkout"),
-            self.checkout_data,
-        )
+        response = self.post_checkout(self.checkout_data)
 
         self.assertRedirects(
             response,
@@ -130,10 +118,7 @@ class CheckoutTests(StoreTestBase):
 
     def test_checkout_sends_confirmation_email(self):
         self.add_to_cart()
-        self.client.post(
-            reverse("store:checkout"),
-            self.checkout_data,
-        )
+        response = self.post_checkout(self.checkout_data)
 
         self.assertEqual(len(mail.outbox), 1)
         self.assertIn("confirmation", mail.outbox[0].subject.lower())
@@ -146,10 +131,7 @@ class CheckoutTests(StoreTestBase):
         self.add_to_cart(times=3)
         Product.objects.filter(pk=self.product.pk).update(stock=1)
 
-        self.client.post(
-            reverse("store:checkout"),
-            self.checkout_data,
-        )
+        response = self.post_checkout(self.checkout_data)
         self.assertEqual(len(mail.outbox), 0)
 
     def test_order_survives_email_failure(self):
@@ -159,10 +141,7 @@ class CheckoutTests(StoreTestBase):
             "store.views.send_order_confirmation",
             side_effect=Exception("SMTP down"),
         ):
-            response = self.client.post(
-                reverse("store:checkout"),
-                self.checkout_data,
-            )
+            response = self.post_checkout(self.checkout_data)
 
         self.assertEqual(Order.objects.count(), 1)
         self.assertEqual(response.status_code, 302)
@@ -171,3 +150,52 @@ class CheckoutTests(StoreTestBase):
             response,
             reverse("store:order_success", args=[order.id]),
         )
+
+    def test_duplicate_checkout_submission_creates_only_one_order(self):
+        self.add_to_cart(times=2)
+
+        token = self.get_checkout_token()
+        payload = self.checkout_data.copy()
+        payload["checkout_token"] = token
+
+        first_response = self.client.post(
+            reverse("store:checkout"),
+            payload,
+        )
+
+        second_response = self.client.post(
+            reverse("store:checkout"),
+            payload,
+        )
+
+        self.assertEqual(Order.objects.count(), 1)
+        self.assertEqual(OrderItem.objects.count(), 1)
+
+        order = Order.objects.get()
+        self.assertEqual(str(order.checkout_token), token)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 3)
+
+        self.assertRedirects(
+            first_response,
+            reverse("store:order_success", args=[order.id]),
+        )
+        self.assertRedirects(
+            second_response,
+            reverse("store:order_success", args=[order.id]),
+        )
+
+        self.assertEqual(len(mail.outbox), 1)
+
+    def get_checkout_token(self):
+        response=self.client.get(reverse("store:checkout"))
+        self.assertEqual(response.status_code, 200)
+        return response.context["checkout_token"]
+
+    def post_checkout(self, data=None):
+        token=self.get_checkout_token()
+        payload=(data or self.checkout_data).copy()
+        payload["checkout_token"]=token
+
+        return self.client.post(reverse("store:checkout"), payload)

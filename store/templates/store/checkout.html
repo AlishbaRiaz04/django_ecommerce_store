@@ -17,8 +17,12 @@
     <h3>Delivery details</h3>
     <form method="post" class="form-box">
         {% csrf_token %}
+        <input
+            type="hidden"
+            name="checkout_token"
+            value="{{ checkout_token }}">
         {{ form.as_p }}
         <button type="submit">Place order</button>
     </form>
-    {% endblock %}
-</div>    
+</div>
+{% endblock %}

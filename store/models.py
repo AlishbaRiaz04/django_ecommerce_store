@@ -1,7 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
-
+import uuid
 
 class Category(models.Model):
     name = models.CharField(max_length=100, unique=True)
@@ -86,6 +86,12 @@ class Order(models.Model):
     def __str__(self):
         return f"Order #{self.id} - {self.full_name} ({self.status})"
 
+    checkout_token=models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+    )
 
 class OrderItem(models.Model):
     order = models.ForeignKey(

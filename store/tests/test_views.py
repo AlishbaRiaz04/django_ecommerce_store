@@ -54,15 +54,6 @@ class CartViewTests(StoreTestBase):
         response = self.client.post(
             reverse("store:cart_remove", args=[self.product.id])
         )
-        self.assertRedirects(response, reverse("store:cart_detail"))
-        self.assertEqual("cart", self.client.session)
-
-    def test_cart_remove_removes_product(self):
-        self.add_to_cart()
-
-        response = self.client.post(
-            reverse("store:cart_remove", args=[self.product.id])
-        )
 
         self.assertRedirects(response, reverse("store:cart_detail"))
         self.assertEqual({}, self.client.session["cart"])
