@@ -1,4 +1,4 @@
-from itertools import product
+
 from .models import Product
 
 
@@ -12,19 +12,18 @@ class Cart:
         self.cart=cart
 
     def add(self, product, quantity=1):
-        product_id=str(product.id)
-        current=self.cart.get(product_id, 0)
-        new_quantity=current+quantity
-        if new_quantity>product.stock:
+        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 1:
             return False
 
-        if product_id in self.cart:
-            self.cart[product_id]+=quantity
+        product_id = str(product.id)
+        current = self.cart.get(product_id, 0)
+        new_quantity = current + quantity
 
-        else:
-            self.cart[product_id]=quantity
-        self.cart[product.id]=new_quantity
-        self.session.modified=True
+        if new_quantity > product.stock:
+            return False
+
+        self.cart[product_id] = new_quantity
+        self.session.modified = True
         return True
 
     def remove(self, product):
@@ -35,15 +34,20 @@ class Cart:
         self.session.modified=True
 
     def update(self, product, quantity):
-        product_id=str(product.id)
+        if isinstance(quantity, bool) or not isinstance(quantity, int):
+            return False
 
-        if quantity<1:
+        product_id = str(product.id)
+
+        if quantity < 1:
             self.remove(product)
             return True
-        if quantity>product.stock:
+
+        if quantity > product.stock:
             return False
-        self.cart[product_id]=quantity
-        self.session.modified=True
+
+        self.cart[product_id] = quantity
+        self.session.modified = True
         return True
 
     def __len__(self):
@@ -52,24 +56,30 @@ class Cart:
     def __iter__(self):
         product_ids=self.cart.keys()
         products=Product.objects.filter(id__in=product_ids)
+
+        existing_ids={str(product.id) for product in products}
+
+        for product_id in list(self.cart.keys()):
+            if product_id not in existing_ids:
+                del self.cart[product_id]
+                self.session.modified=True
+
         for product in products:
             quantity=self.cart[str(product.id)]
-            yield{
-                "product":product,
-                "quantity":quantity,
+            yield {
+                "product": product,
+                "quantity": quantity,
                 "price": product.price,
-                "total_price": product.price*quantity,
+                "total_price": product.price * quantity,
             }
+
     def get_total_price(self):
         total=0
         for item in self:
-            total=item["total_price"]
+            total+=item["total_price"]
 
         return total
     def clear(self):
         self.session.pop("cart", None)
         self.session.modified=True
-
-
-
 
