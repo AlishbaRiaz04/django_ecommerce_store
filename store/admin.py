@@ -1,5 +1,6 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from .models import Category, Order, OrderItem, Product
+from .services import InvalidOrderTransition, transition_order
 
 @admin.register(Category)
 class CategoryAdmin(admin.ModelAdmin):
@@ -41,16 +42,42 @@ class OrderAdmin(admin.ModelAdmin):
     list_display=["id", "full_name", "city", "payment_method", "status", "created_at"]
     list_filter = ["status", "payment_method", "created_at"]
     search_fields = ["full_name", "email", "phone"]
+    readonly_fields = ["status"]
     list_editable = ["status"]
     inlines=[OrderItemInline]
-    actions=["mark_shipped", "mark_delivered"]
+    actions=["mark_shipped", "mark_delivered", "cancel_orders"]
+
+    def apply_transition(self, request, queryset, new_status):
+        updated=0
+        failed=[]
+
+        for order_id in queryset.values_list("pk", flat=True):
+            try:
+                transition_order(order_id, new_status)
+            except InvalidOrderTransition as exc:
+                failed.append(f"Order #{order_id}: {exc}")
+            else:
+                updated+=1
+
+        if updated:
+            self.message_user(
+                request, f"{updated} order(s) successfully updated."
+            )
+        if failed:
+            self.message_user(
+                request, "Some orders could not be updated:" + "; ".join(failed),
+                level=messages.WARNING,
+            )
+
 
     @admin.action(description="Mark selected orders as shipped")
     def mark_shipped(self, request, queryset):
-        updated=queryset.update(status=Order.Status.SHIPPED)
-        self.message_user(request, f"{updated} order(s) marked as shipped.")
+        self.apply_transition(request, queryset, Order.Status.SHIPPED)
 
     @admin.action(description="Mark selected orders as delivered")
     def mark_delivered(self, request, queryset):
-        updated = queryset.update(status=Order.Status.DELIVERED)
-        self.message_user(request, f"{updated} order(s) marked as delivered.")
+        self.apply_transition(request, queryset, Order.Status.DELIVERED)
+
+    @admin.action(description="Cancel selected pending orders and restore stock")
+    def cancel_orders(self, request, queryset):
+        self.apply_transition(request, queryset, Order.Status.CANCELLED)

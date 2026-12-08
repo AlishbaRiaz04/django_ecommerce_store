@@ -3,8 +3,9 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from store.models import Order, Product
 from .base import StoreTestBase
+from store.models import Order, OrderItem, Product
+from store.services import InvalidOrderTransition, transition_order
 
 
 class AdminTests(StoreTestBase):
@@ -104,6 +105,7 @@ class AdminTests(StoreTestBase):
         self.assertEqual(response.status_code, 302)
 
     def test_mark_delivered_action(self):
+        transition_order(self.order.id, Order.Status.SHIPPED)
         response = self.client.post(
             reverse("admin:store_order_changelist"),
             {
@@ -116,3 +118,58 @@ class AdminTests(StoreTestBase):
 
         self.order.refresh_from_db()
         self.assertEqual(self.order.status, Order.Status.DELIVERED)
+
+    def test_cancel_order_restores_stock_once(self):
+        # Simulate stock already deducted during checkout.
+        self.product.stock = 3
+        self.product.save(update_fields=["stock"])
+
+        OrderItem.objects.create(
+            order=self.order,
+            product=self.product,
+            product_name=self.product.name,
+            unit_price=self.product.price,
+            quantity=2,
+        )
+
+        admin_url = reverse("admin:store_order_changelist")
+        action_data = {
+            "action": "cancel_orders",
+            "_selected_action": [self.order.id],
+        }
+
+        # First cancellation restores stock.
+        response = self.client.post(admin_url, action_data)
+        self.assertEqual(response.status_code, 302)
+
+        self.order.refresh_from_db()
+        self.product.refresh_from_db()
+
+        self.assertEqual(self.order.status, Order.Status.CANCELLED)
+        self.assertEqual(self.product.stock, 5)
+
+        # A second cancellation must not restore stock again.
+        response = self.client.post(admin_url, action_data)
+        self.assertEqual(response.status_code, 302)
+
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.stock, 5)
+
+    def test_pending_order_cannot_be_marked_delivered(self):
+        with self.assertRaises(InvalidOrderTransition):
+            transition_order(self.order.id, Order.Status.DELIVERED)
+
+        self.order.refresh_from_db()
+        self.assertEqual(self.order.status, Order.Status.PENDING)
+
+    def test_shipped_order_cannot_be_cancelled(self):
+        transition_order(self.order.id, Order.Status.SHIPPED)
+
+        with self.assertRaises(InvalidOrderTransition):
+            transition_order(self.order.id, Order.Status.CANCELLED)
+
+        self.order.refresh_from_db()
+        self.product.refresh_from_db()
+
+        self.assertEqual(self.order.status, Order.Status.SHIPPED)
+        self.assertEqual(self.product.stock, 5)
