@@ -1,21 +1,21 @@
 # Simple E-Commerce Store
 
-A Django store with a product catalog, a session-based cart that works without login, checkout (Cash on Delivery and a basic card option), user accounts with order history, an order confirmation email, and an admin panel for managing products and orders.
+A Django store with a product catalog, a session-based cart that works without login, checkout (Cash on Delivery and a basic card option), user accounts with order history, order confirmation emails, and an admin panel for managing products and orders.
 
-Built with Django 5.2 (LTS), server-rendered templates, and SQLite.
+Built with Django 5.2, server-rendered templates, and SQLite.
 
 ## Features
 
 - Product catalog with categories and images
-- Session-based cart (no login required): add, update quantity, remove
+- Session-based cart (no login required): add, update quantity, and remove
 - Stock checks in the cart and again at checkout
-- Checkout with Cash on Delivery and a payment stub
-- Stock is reduced safely inside a database transaction (an order is never half-created)
-- Order confirmation email (console, Mailtrap, or real SMTP)
-- User accounts: register, login, logout
+- Checkout with Cash on Delivery and a basic card payment stub
+- Stock is reduced safely inside a database transaction to prevent partially created orders
+- Order confirmation emails (console, Mailtrap, or real SMTP)
+- User accounts: register, login, and logout
 - Order history for logged-in users (each user sees only their own orders)
-- Customized admin: list columns, filters, search, inline order items, bulk actions
-- Automated tests for the cart, checkout, email, order history, and admin
+- Customized admin: list columns, filters, search, inline order items, and bulk actions
+- Automated tests for cart, checkout, forms, views, emails, order history, and admin functionality
 
 ## Tech stack
 
@@ -27,76 +27,119 @@ Built with Django 5.2 (LTS), server-rendered templates, and SQLite.
 
 ## Project structure
 
-```
-config/          project settings and root URLs
-store/           the main app
+```text
+config/              Project settings and root URLs
+store/               Main application
     models.py        Category, Product, Order, OrderItem
-    cart.py          session-based Cart class
-    views.py         catalog, cart, checkout, accounts, order history
-    forms.py         checkout form
-    emails.py        order confirmation email
-    admin.py         admin customization
-    tests.py         automated tests
+    cart.py          Session-based Cart class
+    views.py         Catalog, cart, checkout, accounts, order history
+    forms.py         Checkout form
+    emails.py        Order confirmation email
+    admin.py         Admin customization
+    context_processors.py  Cart count context processor
+    tests/
+        __init__.py
+        base.py
+        test_admin.py
+        test_cart.py
+        test_checkout.py
+        test_forms.py
+        test_views.py
+    migrations/      Database migrations
     templates/store/ HTML templates
     static/store/    CSS
 manage.py
 requirements.txt
+.env.example
 ```
 
 ## Getting started
 
-1. **Clone the repository and enter the folder**
+1. **Clone the repository and enter the project folder**
 
-   ```
-   git clone https://github.com/AlishbaRiaz04/django_ecommerce_store
+   ```bash
+   git clone https://github.com/AlishbaRiaz04/django_ecommerce_store.git
    cd django_ecommerce_store
    ```
 
 2. **Create and activate a virtual environment**
 
-   ```
+   Windows PowerShell:
+
+   ```powershell
    python -m venv venv
-   venv\Scripts\activate        # Windows
-   source venv/bin/activate     # macOS / Linux
+   venv\Scripts\Activate.ps1
+   ```
+
+   macOS / Linux:
+
+   ```bash
+   python -m venv venv
+   source venv/bin/activate
    ```
 
 3. **Install dependencies**
 
-   ```
+   ```bash
    pip install -r requirements.txt
    ```
 
-4. **Create a `.env` file** next to `manage.py` (see "Email settings" below). For a first run, you can leave it empty, and emails will print in the terminal.
+4. **Configure environment variables**
 
-5. **Apply migrations**
+   Copy `.env.example` to `.env`.
 
+   Windows PowerShell:
+
+   ```powershell
+   Copy-Item .env.example .env
    ```
+
+   macOS / Linux:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Open `.env` and replace the `SECRET_KEY` placeholder with your own generated secret key.
+
+   Keep `.env` private and never commit it to Git.
+
+5. **Apply database migrations**
+
+   ```bash
    python manage.py migrate
    ```
 
 6. **Create an admin user**
 
-   ```
+   ```bash
    python manage.py createsuperuser
    ```
 
-7. **Run the server**
+7. **Run the development server**
 
-   ```
+   ```bash
    python manage.py runserver
    ```
 
-   Open http://127.0.0.1:8000/ for the store and http://127.0.0.1:8000/admin/ for the admin.
+   Open:
 
-8. **Add sample data**: in the admin, create a Category, then a Product with an image. Uploaded images are saved in the `media/` folder.
+   - Store: http://127.0.0.1:8000/
+   - Admin: http://127.0.0.1:8000/admin/
+
+8. **Add sample data**
+
+   In the admin panel, create a Category, then create a Product with an image. Uploaded images are saved in the `media/` directory.
 
 ## Email settings
 
-Email settings are read from a `.env` file, which is never committed to Git. Without a `.env`, the project uses the console backend, and the confirmation email prints in the terminal.
+Email settings are read from the `.env` file.
 
-Example `.env` for an SMTP service (replace every placeholder with your own values):
+By default, the project uses Django's console email backend, so confirmation emails are printed in the terminal instead of being delivered.
 
-```
+Example `.env` configuration for an SMTP service (replace the placeholders with your own values):
+
+```env
 EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
 EMAIL_HOST=<smtp host>
 EMAIL_PORT=<smtp port>
@@ -106,31 +149,45 @@ EMAIL_HOST_PASSWORD=<smtp password or app password>
 DEFAULT_FROM_EMAIL=My Store <noreply@mystore.local>
 ```
 
-During development, a testing inbox such as Mailtrap's sandbox is a safe choice, because it never delivers mail to real people. If a mail server fails, the order is still placed and the customer sees a warning message.
+During development, a testing inbox such as Mailtrap's sandbox is a safe choice because it does not deliver emails to real recipients.
+
+If the email server fails during checkout, the order is still placed and the customer sees a warning message.
 
 ## Running the tests
 
-```
+Run the complete test suite:
+
+```bash
 python manage.py test
 ```
 
-Tests use a temporary database and an in-memory email backend, so your real data and inbox are never touched.
+Run an individual test module:
+
+```bash
+python manage.py test store.tests.test_cart
+python manage.py test store.tests.test_checkout
+python manage.py test store.tests.test_forms
+python manage.py test store.tests.test_views
+python manage.py test store.tests.test_admin
+```
+
+Tests use Django's temporary test database and an in-memory email backend, so your development data and real inbox are not affected.
 
 ## How the main pieces work
 
-- **Cart:** stored in `request.session` as `{product_id: quantity}`. Only ids and quantities are stored, so names and prices always come fresh from the database.
-- **Orders:** `Order` holds delivery details, payment method, and status. `OrderItem` copies the product name and unit price at purchase time, so old orders stay correct if a product changes or is deleted.
-- **Order total:** calculated from the items, not stored, so it can never go out of sync.
-- **Checkout:** runs in `transaction.atomic()`. Products are locked, stock is re-checked, and stock is reduced with `F()` expressions.
-- **Deleting data:** a category cannot be deleted while it has products (`PROTECT`). Deleting a user or a product keeps past orders (`SET_NULL`).
+- **Cart:** Stored in `request.session` as `{product_id: quantity}`. Only product IDs and quantities are stored, so product names and prices are retrieved fresh from the database.
+- **Orders:** `Order` holds delivery details, payment method, and status. `OrderItem` copies the product name and unit price at purchase time, preserving historical order details if a product changes or is deleted.
+- **Order total:** Calculated from order items rather than stored separately, avoiding inconsistencies.
+- **Checkout:** Runs inside `transaction.atomic()`. Product availability and stock are re-checked, and stock is reduced using `F()` expressions.
+- **Deleting data:** A category cannot be deleted while it has products (`PROTECT`). Deleting a user or product preserves past order records (`SET_NULL`).
 
 ## Known limitations
 
-- Orders placed as a guest do not appear in a user's history later, even with the same email.
-- The card payment is a stub, and no real payment is processed.
-- Row locking is a no-op on SQLite. It takes effect on PostgreSQL or MySQL.
-- `DEBUG` is on and media files are served by Django's development server, so this setup is for development, not production.
+- Guest orders do not appear in a user's order history later, even if the user registers with the same email address.
+- Card payment is a stub; no real payment is processed.
+- Row locking with `select_for_update()` is ineffective on SQLite. It is supported by databases such as PostgreSQL and MySQL.
+- `DEBUG` is enabled in the example development configuration, and media files are served by Django's development server. Production deployment requires appropriate security settings and dedicated static/media file serving.
 
 ## License
 
-Learning project. Add a license here if you plan to share it.
+Learning project. Add a license if you plan to distribute or share the project.
