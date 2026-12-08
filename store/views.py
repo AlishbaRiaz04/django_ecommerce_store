@@ -99,7 +99,7 @@ def checkout(request):
                 return redirect("store:cart_detail")
             try:
                 send_order_confirmation(order)
-            except Exception as e:
+            except Exception:
                 messages.warning(
                     request,
                     "Order placed, but we could not send confirmation email.",

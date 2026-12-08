@@ -110,6 +110,10 @@ class OrderItem(models.Model):
                 condition=Q(quantity__gte=1),
                 name="quantity_gte_1",
             ),
+            models.CheckConstraint(
+                condition=Q(unit_price__gt=0),
+                name="order_item_price_gt_zero",
+            )
         ]
 
     @property
