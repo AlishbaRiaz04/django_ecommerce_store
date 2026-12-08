@@ -29,9 +29,10 @@ class OrderItemInline(admin.TabularInline):
     extra=0
     readonly_fields = ["line_total_display"]
 
+
     @admin.display(description="Line total")
     def line_total_display(self, obj):
-        if obj.unit_price is None or obj.quantity is None:
+        if not obj.pk:
             return "-"
         return obj.line_total
 
@@ -46,8 +47,10 @@ class OrderAdmin(admin.ModelAdmin):
 
     @admin.action(description="Mark selected orders as shipped")
     def mark_shipped(self, request, queryset):
-        queryset.update(status=Order.Status.SHIPPED)
+        updated=queryset.update(status=Order.Status.SHIPPED)
+        self.message_user(request, f"{updated} order(s) marked as shipped.")
 
     @admin.action(description="Mark selected orders as delivered")
     def mark_delivered(self, request, queryset):
-        queryset.update(status=Order.Status.DELIVERED)
+        updated = queryset.update(status=Order.Status.DELIVERED)
+        self.message_user(request, f"{updated} order(s) marked as delivered.")

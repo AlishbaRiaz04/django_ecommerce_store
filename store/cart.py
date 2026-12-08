@@ -80,6 +80,7 @@ class Cart:
 
         return total
     def clear(self):
+        self.cart.clear()
         self.session.pop("cart", None)
         self.session.modified=True
 
