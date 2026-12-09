@@ -22,6 +22,11 @@
             name="checkout_token"
             value="{{ checkout_token }}">
         {{ form.as_p }}
+        <p>
+            <strong>Payment notice:</strong>
+            Card payments are not currently integrated. Selecting Card will not
+            process or charge any payment; this option is for demonstration only.
+        </p>
         <button type="submit">Place order</button>
     </form>
 </div>
