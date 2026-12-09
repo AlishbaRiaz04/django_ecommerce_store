@@ -2,6 +2,7 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
+from store.admin import OrderAdmin
 
 from .base import StoreTestBase
 from store.models import Order, OrderItem, Product
@@ -173,3 +174,7 @@ class AdminTests(StoreTestBase):
 
         self.assertEqual(self.order.status, Order.Status.SHIPPED)
         self.assertEqual(self.product.stock, 5)
+
+    def test_order_status_is_not_directly_editable(self):
+        self.assertNotIn("status", OrderAdmin.list_editable)
+        self.assertIn("status", OrderAdmin.readonly_fields)

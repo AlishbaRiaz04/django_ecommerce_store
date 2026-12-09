@@ -43,7 +43,6 @@ class OrderAdmin(admin.ModelAdmin):
     list_filter = ["status", "payment_method", "created_at"]
     search_fields = ["full_name", "email", "phone"]
     readonly_fields = ["status"]
-    list_editable = ["status"]
     inlines=[OrderItemInline]
     actions=["mark_shipped", "mark_delivered", "cancel_orders"]
 
