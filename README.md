@@ -2,7 +2,7 @@
 
 A Django store with a product catalog, a session-based cart that works without login, checkout (Cash on Delivery and a basic card option), user accounts with order history, order confirmation emails, and an admin panel for managing products and orders.
 
-Built with Django 5.2, server-rendered templates, and SQLite.
+Built with Django 5.2, server-rendered templates, and PostgreSQL 18.
 
 ## Features
 
@@ -16,14 +16,19 @@ Built with Django 5.2, server-rendered templates, and SQLite.
 - Order history for logged-in users (each user sees only their own orders)
 - Customized admin: list columns, filters, search, inline order items, and bulk actions
 - Automated tests for cart, checkout, forms, views, emails, order history, and admin functionality
+- Duplicate checkout protection using a unique checkout token
+- Order status workflow with validated transitions (Pending → Shipped → Delivered, or Pending → Cancelled)
+- Cancelling an order restores the purchased product quantities to stock
+- Admin order actions use the same business logic as the application
 
 ## Tech stack
 
 - Python 3.10+
 - Django 5.2
+- PostgreSQL 18 (database)
+- Psycopg 3 (PostgreSQL adapter)
 - Pillow (image uploads)
 - python-decouple (settings from a `.env` file)
-- SQLite (default database)
 
 ## Project structure
 
@@ -36,6 +41,7 @@ store/               Main application
     forms.py         Checkout form
     emails.py        Order confirmation email
     admin.py         Admin customization
+    services.py     Order status transitions and cancellation logic
     context_processors.py  Cart count context processor
     tests/
         __init__.py
@@ -84,7 +90,13 @@ requirements.txt
    pip install -r requirements.txt
    ```
 
-4. **Configure environment variables**
+4. **Set up the PostgreSQL database**
+
+   Make sure PostgreSQL is installed and its service is running.
+
+   Create a database named `ecommerce_store` using pgAdmin or the PostgreSQL command line.
+
+5. **Configure environment variables**
 
    Copy `.env.example` to `.env`.
 
@@ -100,23 +112,34 @@ requirements.txt
    cp .env.example .env
    ```
 
-   Open `.env` and replace the `SECRET_KEY` placeholder with your own generated secret key.
+   Open `.env` and configure your environment variables:
+
+   ```env
+   SECRET_KEY=your-secret-key
+   DB_NAME=ecommerce_store
+   DB_USER=postgres
+   DB_PASSWORD=your-postgresql-password
+   DB_HOST=localhost
+   DB_PORT=5432
+   ```
+
+   Replace the placeholders with your own values. Make sure the PostgreSQL user has permission to access the database.
 
    Keep `.env` private and never commit it to Git.
 
-5. **Apply database migrations**
+6. **Apply database migrations**
 
    ```bash
    python manage.py migrate
    ```
 
-6. **Create an admin user**
+7. **Create an admin user**
 
    ```bash
    python manage.py createsuperuser
    ```
 
-7. **Run the development server**
+8. **Run the development server**
 
    ```bash
    python manage.py runserver
@@ -127,7 +150,7 @@ requirements.txt
    - Store: http://127.0.0.1:8000/
    - Admin: http://127.0.0.1:8000/admin/
 
-8. **Add sample data**
+9. **Add sample data**
 
    In the admin panel, create a Category, then create a Product with an image. Uploaded images are saved in the `media/` directory.
 
@@ -176,15 +199,33 @@ Tests use Django's temporary test database and an in-memory email backend, so yo
 ## How the main pieces work
 
 - **Cart:** Stored in `request.session` as `{product_id: quantity}`. Only product IDs and quantities are stored, so product names and prices are retrieved fresh from the database.
-- **Orders:** `Order` holds delivery details, payment method, and status. `OrderItem` copies the product name and unit price at purchase time, preserving historical order details if a product changes or is deleted.
+- **Orders:** `Order` holds delivery details, payment method, and status. Order status changes follow defined transitions: Pending can become Shipped or Cancelled, Shipped can become Delivered, and Delivered and Cancelled are terminal states.
+- **Order items:** `OrderItem` copies the product name and unit price at purchase time, preserving historical order details if a product changes or is deleted.
 - **Order total:** Calculated from order items rather than stored separately, avoiding inconsistencies.
-- **Checkout:** Runs inside `transaction.atomic()`. Product availability and stock are re-checked, and stock is reduced using `F()` expressions.
+- **Checkout:** Uses a unique checkout token to prevent the same checkout submission from creating multiple orders. Order creation, item creation, and stock reduction happen inside `transaction.atomic()`.
+- **Inventory:** Product availability and stock are re-checked during checkout. Stock is reduced using `F()` expressions. When an order is cancelled, its item quantities are restored to stock inside a database transaction.
 - **Deleting data:** A category cannot be deleted while it has products (`PROTECT`). Deleting a user or product preserves past order records (`SET_NULL`).
+- **Admin:** Custom admin actions use the order transition service, keeping order status rules consistent whether an order is managed through the admin panel or application logic.
+
+## Order workflow
+
+Orders follow a controlled status workflow:
+
+- Pending → Shipped
+- Pending → Cancelled
+- Shipped → Delivered
+
+Delivered and Cancelled orders cannot transition to another status.
+
+Order cancellation restores the quantities of the associated products to inventory. The transition is performed transactionally so that stock restoration and the status change succeed or fail together.
+
+The same transition logic is used by the customized Django admin actions.
 
 ## Known limitations
 
 - Guest orders do not appear in a user's order history later, even if the user registers with the same email address.
 - Card payment is a stub; no real payment is processed.
+- Checkout uses a unique token to prevent duplicate submissions. Database row-locking behavior depends on the configured database engine.
 - Row locking with `select_for_update()` is ineffective on SQLite. It is supported by databases such as PostgreSQL and MySQL.
 - `DEBUG` is enabled in the example development configuration, and media files are served by Django's development server. Production deployment requires appropriate security settings and dedicated static/media file serving.
 
